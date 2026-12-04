@@ -1,6 +1,8 @@
 
 import os
 import sqlite3
+from psycopg import IntegrityError as PostgresIntegrityError
+from psycopg.errors import UniqueViolation
 import secrets
 import hashlib
 import hmac
@@ -387,9 +389,16 @@ def register(data: Registration):
             )
 
 
-    except sqlite3.IntegrityError as error:
+    except (sqlite3.IntegrityError, PostgresIntegrityError) as error:
 
-        if "UNIQUE constraint failed: users.username" in str(error):
+        if (
+            isinstance(error, sqlite3.IntegrityError)
+            and "UNIQUE constraint failed: users.username" in str(error)
+        ) or (
+            isinstance(error, UniqueViolation)
+            and error.diag.table_name == "users"
+            and error.diag.constraint_name == "users_pkey"
+        ):
 
             raise HTTPException(
                 status_code=409,
