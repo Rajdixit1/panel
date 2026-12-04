@@ -183,32 +183,32 @@ def overview():
 
         total_clicks = c.execute(
             """
-            SELECT COUNT(*)
+            SELECT COUNT(*) AS total_clicks
             FROM clicks
             """
-        ).fetchone()[0]
+        ).fetchone()["total_clicks"]
 
 
         pending_payout = c.execute(
             """
-            SELECT COALESCE(SUM(amount_paise), 0)
+            SELECT COALESCE(SUM(amount_paise), 0) AS amount_paise
 
             FROM payouts
 
             WHERE status = 'pending'
             """
-        ).fetchone()[0]
+        ).fetchone()["amount_paise"]
 
 
         paid_payout = c.execute(
             """
-            SELECT COALESCE(SUM(amount_paise), 0)
+            SELECT COALESCE(SUM(amount_paise), 0) AS amount_paise
 
             FROM payouts
 
             WHERE status = 'paid'
             """
-        ).fetchone()[0]
+        ).fetchone()["amount_paise"]
 
 
     # ======================================

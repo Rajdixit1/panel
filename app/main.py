@@ -430,15 +430,20 @@ def render_dashboard(
 
 @app.get("/health")
 def health():
+    try:
+        with db() as c:
+            c.execute("SELECT 1 AS ready").fetchone()
+    except Exception:
+        return JSONResponse(
+            {"status": "unavailable", "database": "unavailable"},
+            status_code=503
+        )
 
     return {
-
         "status": "ok",
-
         "service": "Affiliate Panel",
-
-        "version": "3.0.0"
-
+        "version": "3.0.0",
+        "database": "connected"
     }
 
 

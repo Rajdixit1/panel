@@ -1,6 +1,8 @@
 
 import json
 import sqlite3
+from psycopg import IntegrityError as PostgresIntegrityError
+from psycopg.errors import UniqueViolation
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -265,9 +267,16 @@ def create(
                 tuple(values.values())
             )
 
-    except sqlite3.IntegrityError as error:
+    except (sqlite3.IntegrityError, PostgresIntegrityError) as error:
 
-        if "UNIQUE constraint failed" in str(error):
+        if (
+            isinstance(error, sqlite3.IntegrityError)
+            and "UNIQUE constraint failed: campaigns.slug" in str(error)
+        ) or (
+            isinstance(error, UniqueViolation)
+            and error.diag.table_name == "campaigns"
+            and error.diag.constraint_name == "campaigns_pkey"
+        ):
 
             raise HTTPException(
                 409,
@@ -679,12 +688,12 @@ def performance(
 
         clicks = c.execute(
             """
-            SELECT COUNT(*)
+            SELECT COUNT(*) AS total_clicks
             FROM clicks
             WHERE slug = ?
             """,
             (slug,)
-        ).fetchone()[0]
+        ).fetchone()["total_clicks"]
 
         conversions = c.execute(
             """
