@@ -39,6 +39,14 @@ class PostgresConnection:
         if query.upper() == "BEGIN IMMEDIATE":
             # Serialize legacy write transactions until routers are migrated.
             return self.conn.execute("SELECT pg_advisory_xact_lock(81427001)")
+        # Preserve existing UTC text timestamps, including COALESCE expressions.
+        if re.match(r"^(INSERT|UPDATE)\b", query, re.IGNORECASE):
+            query = re.sub(
+                r"\bCURRENT_TIMESTAMP\b(?!\s+AT\s+TIME\s+ZONE)",
+                "to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')",
+                query,
+                flags=re.IGNORECASE,
+            )
         query = query.replace("?", "%s")
         return self.conn.execute(query, params)
 
